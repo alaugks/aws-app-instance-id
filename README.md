@@ -1,6 +1,6 @@
 # App Instance ID for AWS
 
-This package provides a unique instance ID for applications running on AWS Elastic Beanstalk (EC2) or AWS Fargate (ECS), e.g. to tell the instances of a horizontally scaled application apart in logs, caches or job locks.
+This package provides a unique instance ID for applications running on AWS Elastic Beanstalk or Amazon ECS on AWS Fargate, or from an environment variable (e.g. on Amazon EKS), e.g. to tell the instances of a horizontally scaled application apart in logs, caches or job locks.
 
 [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=alaugks_aws-app-instance-id&metric=alert_status&token=c69bd624e8f32e3588f05b73f3f624878fa05932)](https://sonarcloud.io/summary/overall?id=alaugks_aws-app-instance-id)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.alaugks/aws-app-instance-id.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.alaugks/aws-app-instance-id)
@@ -16,6 +16,8 @@ This package provides a unique instance ID for applications running on AWS Elast
     - [Usage](#usage)
   - [FargateInstanceService](#fargateinstanceservice)
     - [Usage](#usage-1)
+  - [EnvVarInstanceService](#envvarinstanceservice)
+    - [Usage](#usage-2)
   - [MockInstanceService](#mockinstanceservice)
 - [InstanceService](#instanceservice)
   - [Working with the Instance ID](#working-with-the-instance-id)
@@ -29,8 +31,9 @@ An instance service determines the instance ID for the platform the application 
 
 | Instance service           | Platform                          | Source of the instance ID                              |
 |----------------------------|-----------------------------------|--------------------------------------------------------|
-| `BeanstalkInstanceService` | AWS Elastic Beanstalk (EC2-based) | EC2 Instance Metadata Service (IMDSv2)                 |
-| `FargateInstanceService`   | AWS Fargate                       | ECS Task Metadata Endpoint (task ID)                    |
+| `BeanstalkInstanceService` | AWS Elastic Beanstalk             | EC2 Instance Metadata Service (IMDSv2)                 |
+| `FargateInstanceService`   | Amazon ECS on AWS Fargate         | ECS Task Metadata Endpoint (task ID)                    |
+| `EnvVarInstanceService`    | Any, e.g. Amazon EKS              | Environment variable                                   |
 | `MockInstanceService`      | Local development and tests       | Configured value                                       |
 
 ## Dependency
@@ -41,14 +44,14 @@ An instance service determines the instance ID for the platform the application 
 <dependency>
     <groupId>io.github.alaugks</groupId>
     <artifactId>aws-app-instance-id</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```text
-implementation group: 'io.github.alaugks', name: 'aws-app-instance-id', version: '0.2.0'
+implementation group: 'io.github.alaugks', name: 'aws-app-instance-id', version: '0.3.0'
 ```
 
 ## Implementations
@@ -76,7 +79,7 @@ BeanstalkInstanceService.builder().build();
 - [Use the Instance Metadata Service to access instance metadata](https://docs.aws.amazon.com/en_us/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html): IMDSv2 token request and metadata retrieval
 - [Access instance metadata for an EC2 instance](https://docs.aws.amazon.com/en_us/AWSEC2/latest/UserGuide/instancedata-data-retrieval.html): retrieval paths, including the `latest` path
 - [Configure the Instance Metadata Service options](https://docs.aws.amazon.com/en_us/AWSEC2/latest/UserGuide/configuring-instance-metadata-options.html): IMDSv1/IMDSv2 settings
-- [Configuring Amazon EC2 instances using the Elastic Beanstalk console](https://docs.aws.amazon.com/en_us/elasticbeanstalk/latest/dg/using-features.managing.ec2.console.html): IMDS setting of a Beanstalk environment
+- [Configuring Amazon EC2 instances using the Elastic Beanstalk console](https://docs.aws.amazon.com/en_us/elasticbeanstalk/latest/dg/using-features.managing.ec2.console.html): IMDS setting of an Elastic Beanstalk environment
 
 ### FargateInstanceService
 
@@ -105,6 +108,51 @@ FargateInstanceService.builder().build();
 - [Amazon ECS task metadata endpoint version 4 for tasks on Fargate](https://docs.aws.amazon.com/en_us/AmazonECS/latest/developerguide/task-metadata-endpoint-v4-fargate.html): the environment variable `ECS_CONTAINER_METADATA_URI_V4` and the metadata paths, including `/task`
 - [Amazon ECS task metadata v4 JSON response for tasks on Fargate](https://docs.aws.amazon.com/en_us/AmazonECS/latest/developerguide/task-metadata-endpoint-v4-fargate-response.html): fields of the response, including `TaskARN`
 - [Amazon ECS task metadata v4 examples for tasks on Fargate](https://docs.aws.amazon.com/en_us/AmazonECS/latest/developerguide/task-metadata-endpoint-v4-fargate-examples.html): example JSON response of the `/task` path
+
+### EnvVarInstanceService
+
+Reads the instance ID from an environment variable. Suitable for every platform that provides a unique ID this way.
+
+If the environment variable is not set or blank, or its name is `null` or blank, `instanceId()` throws an `AWSInstanceIdException`. This triggers the [fallback](#error-handling-and-fallback) of `InstanceService`, if one is configured.
+
+Created via `EnvVarInstanceService.builder(String envName)`.
+
+| Method                    | Default | Description                                                                |
+|---------------------------|---------|----------------------------------------------------------------------------|
+| `builder(String envName)` | —       | Entry point. Name of the environment variable to read the instance ID from. |
+| `build()`                 | —       | Builds the service.                                                        |
+
+#### Usage
+
+```java
+EnvVarInstanceService.builder("POD_UID").build();
+```
+
+#### Example: Amazon EKS
+
+On Amazon Elastic Kubernetes Service (EKS) the pod is the unit that identifies an instance of the application. The EC2 instance ID is not suitable, as several pods can share a node.
+
+Kubernetes does not provide the pod UID as an environment variable by itself, define it in the pod specification via the Downward API:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+```
+
+#### Kubernetes documentation
+
+- [Expose Pod Information to Containers Through Environment Variables](https://kubernetes.io/docs/tasks/inject-data-application/environment-variable-expose-pod-information/): the Downward API in the pod specification
+- [Downward API](https://kubernetes.io/docs/concepts/workloads/pods/downward-api/): available fields, including `metadata.uid`
 
 ### MockInstanceService
 
@@ -176,7 +224,7 @@ InstanceService withFallback = InstanceService
 * On `prod` and `stage` the instance ID is determined by AWS.
 * On `dev` and `test` a mock instance ID is used, e.g. for local development, tests and CI pipelines.
 
-The example uses `FargateInstanceService`. The setup is the same for Beanstalk: replace `FargateInstanceService` with `BeanstalkInstanceService`.
+The example uses `FargateInstanceService`. The setup is the same for Elastic Beanstalk: replace `FargateInstanceService` with `BeanstalkInstanceService`.
 
 ```java
 import io.github.alaugks.aws.app.instance.id.InstanceService;

@@ -12,7 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * {@link InstanceServiceInterface} for applications running on AWS Fargate.
+ * {@link InstanceServiceInterface} for applications running on Amazon ECS on AWS Fargate.
  * The instance ID is the ID of the ECS task, read from the ECS Task Metadata Endpoint (version 4).
  * Requires the environment variable {@code ECS_CONTAINER_METADATA_URI_V4}, which ECS sets in every container.
  */

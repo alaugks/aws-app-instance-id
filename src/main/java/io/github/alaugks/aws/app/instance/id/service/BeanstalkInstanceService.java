@@ -9,7 +9,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 
 /**
- * {@link InstanceServiceInterface} for applications running on AWS Elastic Beanstalk (EC2-based).
+ * {@link InstanceServiceInterface} for applications running on AWS Elastic Beanstalk.
  * The instance ID is read from the EC2 Instance Metadata Service using IMDSv2.
  */
 public class BeanstalkInstanceService extends HttpInstanceService {

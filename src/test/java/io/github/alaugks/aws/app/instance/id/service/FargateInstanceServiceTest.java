@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** The environment variables are set by the Surefire configuration in the pom.xml. */
 class FargateInstanceServiceTest extends HttpInstanceServiceTest {
 
     // https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-metadata-endpoint-v4-fargate-examples.html#task-metadata-endpoint-v4-fargate-example-task-metadata-response
