@@ -23,6 +23,7 @@ This package provides a unique instance ID for applications running on AWS Elast
   - [Working with the Instance ID](#working-with-the-instance-id)
   - [Error Handling and Fallback](#error-handling-and-fallback)
 - [InstanceService in Spring Configuration](#instanceservice-in-spring-configuration)
+- [Related Articles](#related-articles)
 - [License](#license)
 
 ## How it works
@@ -275,6 +276,10 @@ public class AwsInstanceConfig {
     }
 }
 ```
+
+## Related Articles
+
+- [Run Spring Scheduler Tasks Only Once Across Multiple Instances With ShedLock](https://alaugks.dev/article/run-spring-scheduler-tasks-only-once-across-multiple-instances-with-shedlock.html)
 
 ## License
 
